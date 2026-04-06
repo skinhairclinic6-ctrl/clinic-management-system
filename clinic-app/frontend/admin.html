@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraSkin | Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #f4f2ef; color: #1e1b19; }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+    .header { background: white; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .form-card { background: white; border-radius: 1.5rem; padding: 2rem; margin-bottom: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    h1 { color: #2c3e35; margin-bottom: 0.5rem; }
+    h2 { color: #2c3e35; margin-bottom: 1rem; font-size: 1.3rem; }
+    .form-group { margin-bottom: 1.2rem; }
+    label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #4a3f3a; }
+    input, textarea, select { width: 100%; padding: 0.75rem; border: 1px solid #e2d9d2; border-radius: 0.75rem; font-family: 'Inter', sans-serif; font-size: 0.9rem; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #a0675b; }
+    .schedule-row { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; padding: 0.75rem; background: #f8f6f3; border-radius: 0.75rem; }
+    .schedule-day { width: 100px; font-weight: 600; }
+    .schedule-toggle { width: 80px; }
+    .schedule-time { flex: 1; display: flex; gap: 0.5rem; }
+    .schedule-time input { width: 100px; }
+    .btn { background: #a0675b; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 2rem; cursor: pointer; font-size: 1rem; font-weight: 600; transition: all 0.2s; }
+    .btn:hover { background: #8b564a; transform: scale(1.02); }
+    .btn-secondary { background: #6b5b54; }
+    .btn-success { background: #236653; }
+    .message { padding: 1rem; border-radius: 0.75rem; margin-bottom: 1rem; display: none; }
+    .message.success { background: #e0f0ea; color: #236653; display: block; }
+    .message.error { background: #ffebe5; color: #b1553f; display: block; }
+    .nav-links { display: flex; gap: 1rem; margin-top: 1rem; }
+    .nav-links a { color: #a0675b; text-decoration: none; }
+    hr { margin: 1.5rem 0; border-color: #e2d9d2; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><i class="fas fa-lock"></i> Admin Control Panel</h1>
+    <p>Update doctor availability, schedule, and clinic information</p>
+    <div class="nav-links">
+      <a href="index.html"><i class="fas fa-arrow-left"></i> Back to Patient View</a>
+    </div>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <div class="form-card">
+    <h2><i class="fas fa-user-md"></i> Doctor Information</h2>
+    <div class="form-group">
+      <label>Doctor Name</label>
+      <input type="text" id="doctorName" placeholder="Dr. Meera Nair">
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h2><i class="fas fa-calendar-week"></i> Weekly Schedule (6 PM - 8 PM slots)</h2>
+    <div id="scheduleContainer"></div>
+  </div>
+
+  <div class="form-card">
+    <h2><i class="fas fa-ticket-alt"></i> Clinic Operations</h2>
+    <div class="form-group">
+      <label>Tokens Available Today</label>
+      <input type="number" id="tokensLeft" placeholder="32">
+    </div>
+    <div class="form-group">
+      <label>Display Hours (Text)</label>
+      <input type="text" id="doctorHours" placeholder="Mon, Wed, Sat: 6 PM - 8 PM">
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h2><i class="fas fa-map-marker-alt"></i> Location & Contact</h2>
+    <div class="form-group">
+      <label>Clinic Address</label>
+      <textarea id="clinicAddress" rows="2" placeholder="#17, Indiranagar, Bengaluru - 560038"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Clinic Hours</label>
+      <input type="text" id="clinicHours" placeholder="Mon-Sat 9:30AM-7:30PM | Sun 10AM-2PM">
+    </div>
+    <div class="form-group">
+      <label>Emergency Phone</label>
+      <input type="text" id="emergencyPhone" placeholder="+91 99887 66554">
+    </div>
+    <div class="form-group">
+      <label>WhatsApp Number</label>
+      <input type="text" id="whatsappNumber" placeholder="+91 99887 12345">
+    </div>
+    <div class="form-group">
+      <label>Google Maps Query</label>
+      <input type="text" id="mapQuery" placeholder="AuraSkin Clinic Indiranagar">
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+    <button class="btn btn-secondary" onclick="loadData()"><i class="fas fa-undo"></i> Reset</button>
+    <button class="btn btn-success" onclick="saveData()"><i class="fas fa-save"></i> Save All Changes</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = "http://127.0.0.1:5000/data";
+  const ADMIN_API_URL = "http://127.0.0.1:5000/admin/update";
+  
+  const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  
+  const defaultSchedule = {
+    Monday: { available: true, start: "18:00", end: "20:00" },
+    Tuesday: { available: false, start: "00:00", end: "00:00" },
+    Wednesday: { available: true, start: "18:00", end: "20:00" },
+    Thursday: { available: false, start: "00:00", end: "00:00" },
+    Friday: { available: false, start: "00:00", end: "00:00" },
+    Saturday: { available: true, start: "18:00", end: "20:00" },
+    Sunday: { available: false, start: "00:00", end: "00:00" }
+  };
+
+  function renderSchedule(schedule) {
+    const container = document.getElementById('scheduleContainer');
+    if (!container) return;
+    
+    container.innerHTML = dayNames.map(day => {
+      const info = schedule[day] || { available: false, start: "18:00", end: "20:00" };
+      return `
+        <div class="schedule-row">
+          <div class="schedule-day"><strong>${day}</strong></div>
+          <div class="schedule-toggle">
+            <select data-day="${day}" class="availability-toggle">
+              <option value="true" ${info.available ? 'selected' : ''}>✅ Available</option>
+              <option value="false" ${!info.available ? 'selected' : ''}>❌ Unavailable</option>
+            </select>
+          </div>
+          <div class="schedule-time">
+            <input type="time" data-day="${day}" class="start-time" value="${info.start}" ${!info.available ? 'disabled' : ''}>
+            <span>to</span>
+            <input type="time" data-day="${day}" class="end-time" value="${info.end}" ${!info.available ? 'disabled' : ''}>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners for toggles
+    document.querySelectorAll('.availability-toggle').forEach(toggle => {
+      toggle.addEventListener('change', (e) => {
+        const day = e.target.dataset.day;
+        const isAvailable = e.target.value === 'true';
+        const startInput = document.querySelector(`.start-time[data-day="${day}"]`);
+        const endInput = document.querySelector(`.end-time[data-day="${day}"]`);
+        if (startInput && endInput) {
+          startInput.disabled = !isAvailable;
+          endInput.disabled = !isAvailable;
+          if (!isAvailable) {
+            startInput.value = "00:00";
+            endInput.value = "00:00";
+          } else {
+            startInput.value = "18:00";
+            endInput.value = "20:00";
+          }
+        }
+      });
+    });
+  }
+
+  function getScheduleFromUI() {
+    const schedule = {};
+    dayNames.forEach(day => {
+      const toggle = document.querySelector(`.availability-toggle[data-day="${day}"]`);
+      const startInput = document.querySelector(`.start-time[data-day="${day}"]`);
+      const endInput = document.querySelector(`.end-time[data-day="${day}"]`);
+      
+      if (toggle) {
+        const available = toggle.value === 'true';
+        schedule[day] = {
+          available: available,
+          start: available ? (startInput?.value || "18:00") : "00:00",
+          end: available ? (endInput?.value || "20:00") : "00:00"
+        };
+      }
+    });
+    return schedule;
+  }
+
+  async function loadData() {
+    try {
+      const response = await fetch(API_URL);
+      if (response.ok) {
+        const data = await response.json();
+        
+        document.getElementById('doctorName').value = data.doctor_name || "Dr. Meera Nair";
+        document.getElementById('tokensLeft').value = data.tokens_left || "32";
+        document.getElementById('doctorHours').value = data.doctor_hours || "Mon, Wed, Sat: 6 PM - 8 PM";
+        document.getElementById('clinicAddress').value = data.clinic_address || "#17, Indiranagar, Bengaluru - 560038";
+        document.getElementById('clinicHours').value = data.clinic_hours || "Mon-Sat 9:30AM-7:30PM | Sun 10AM-2PM";
+        document.getElementById('emergencyPhone').value = data.emergency_phone || "+91 99887 66554";
+        document.getElementById('whatsappNumber').value = data.whatsapp_number || "+91 99887 12345";
+        document.getElementById('mapQuery').value = data.map_query || "AuraSkin Clinic Indiranagar";
+        
+        let schedule = defaultSchedule;
+        if (data.doctor_schedule) {
+          try {
+            schedule = JSON.parse(data.doctor_schedule);
+          } catch(e) {}
+        }
+        renderSchedule(schedule);
+      } else {
+        renderSchedule(defaultSchedule);
+      }
+    } catch (err) {
+      console.error('Error loading data:', err);
+      renderSchedule(defaultSchedule);
+      showMessage('Could not load existing data. Using defaults.', 'error');
+    }
+  }
+
+  async function saveData() {
+    const schedule = getScheduleFromUI();
+    const data = {
+      doctor_name: document.getElementById('doctorName').value,
+      doctor_schedule: JSON.stringify(schedule),
+      doctor_hours: document.getElementById('doctorHours').value,
+      tokens_left: document.getElementById('tokensLeft').value,
+      clinic_address: document.getElementById('clinicAddress').value,
+      clinic_hours: document.getElementById('clinicHours').value,
+      emergency_phone: document.getElementById('emergencyPhone').value,
+      whatsapp_number: document.getElementById('whatsappNumber').value,
+      map_query: document.getElementById('mapQuery').value
+    };
+    
+    try {
+      const response = await fetch(ADMIN_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      if (response.ok) {
+        showMessage('✅ All changes saved successfully! The patient view has been updated.', 'success');
+        setTimeout(() => window.location.href = 'index.html', 2000);
+      } else {
+        showMessage('❌ Failed to save. Please check if the server is running.', 'error');
+      }
+    } catch (err) {
+      console.error('Save error:', err);
+      showMessage('❌ Connection error. Make sure the API server is running at ' + API_URL, 'error');
+    }
+  }
+
+  function showMessage(msg, type) {
+    const messageEl = document.getElementById('message');
+    messageEl.textContent = msg;
+    messageEl.className = `message ${type}`;
+    setTimeout(() => {
+      messageEl.className = 'message';
+    }, 3000);
+  }
+
+  loadData();
+</script>
+</body>
+</html>
